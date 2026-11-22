@@ -4,6 +4,7 @@
 
 #include "Transformation.h"
 
+#include "glm/glm.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #include <chrono>
 
@@ -38,9 +39,15 @@ Transformation& Transformation::rotateDynamic(const float speed, const glm::vec3
 }
 
 Transformation& Transformation::combine(const Transformation& transformation) {
-    const Transformation copy = transformation;
-    _operations.emplace_back([copy] {
-        return copy.getMatrix();
+    _operations.emplace_back([transformation] {
+        return transformation.getMatrix();
+    });
+    return *this;
+}
+
+Transformation& Transformation::combine(const Camera& camera) {
+    _operations.emplace_back([&camera] {
+        return glm::inverse(camera.getViewMatrix());
     });
     return *this;
 }
@@ -56,4 +63,9 @@ glm::mat4 Transformation::getMatrix() const {
 glm::vec3 Transformation::getPosition() const {
     const glm::vec4 position = getMatrix() * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
     return { position };
+}
+
+glm::vec3 Transformation::getDirection() const {
+    const glm::vec4 direction = getMatrix() * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
+    return glm::normalize(glm::vec3(direction));
 }

@@ -54,6 +54,9 @@ add_executable(${PROJECT_NAME} main.cpp
         IdGenerator.h
         Editor.cpp
         Editor.h
+        PointLight.h
+        DirectionalLight.h
+        SpotLight.h
 )
 
 target_link_libraries(${PROJECT_NAME} PUBLIC glfw glad glm::glm)

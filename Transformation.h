@@ -7,6 +7,7 @@
 #include <functional>
 #include <vector>
 
+#include "Camera.h"
 #include "glm/mat4x4.hpp"
 #include "glm/vec3.hpp"
 
@@ -22,9 +23,11 @@ public:
     Transformation& rotate(float angle, glm::vec3 axis);
     Transformation& rotateDynamic(float speed, glm::vec3 axis);
     Transformation& combine(const Transformation& transformation);
+    Transformation& combine(const Camera& camera);
 
     [[nodiscard]] glm::mat4 getMatrix() const;
     [[nodiscard]] glm::vec3 getPosition() const;
+    [[nodiscard]] glm::vec3 getDirection() const;
 
 private:
     using Operation = std::function<glm::mat4()>;

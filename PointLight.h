@@ -4,32 +4,28 @@
 
 #ifndef ZPG_POINTLIGHT_H
 #define ZPG_POINTLIGHT_H
+#include "Transformation.h"
+#include "glm/vec3.hpp"
 
-#include <glm/vec3.hpp>
 
+namespace Lights {
+    struct PointLight {
+        glm::vec3 diffuse{1.0f};
+        glm::vec3 specular{1.0f};
+        float constant{1.0f};
+        float linear{0.09f};
+        float quadratic{0.032f};
+        Transformation transformation;
 
-class PointLight {
-public:
-    PointLight(const glm::vec3& color, const float intensity)
-        : _color(color), _intensity(intensity) {}
+        PointLight() = default;
+        PointLight(const glm::vec3& color, float intensity)
+            : diffuse(color * intensity), specular(color * intensity) {}
+        PointLight(const glm::vec3& diffuse, const glm::vec3& specular, float intensity)
+            : diffuse(diffuse * intensity), specular(specular * intensity) {}
+    };
+}
 
-    [[nodiscard]] Transformation& transformation() { return _transform; }
-    [[nodiscard]] glm::vec3 getPosition() const { return _transform.getPosition(); }
-    [[nodiscard]] const glm::vec3& getColor() const { return _color; }
-    [[nodiscard]] float getIntensity() const { return _intensity; }
-    [[nodiscard]] float getConstant() const { return _constant; }
-    [[nodiscard]] float getLinear() const { return _linear; }
-    [[nodiscard]] float getQuadratic() const { return _quadratic; }
-
-private:
-    Transformation _transform;
-    glm::vec3 _color;
-    float _intensity;
-    float _constant = 1.0f;
-    float _linear = 0.09f;
-    float _quadratic = 0.032f;
-};
-
+using PointLight = Lights::PointLight;
 
 
 #endif //ZPG_POINTLIGHT_H

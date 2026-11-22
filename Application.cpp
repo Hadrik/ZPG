@@ -178,9 +178,13 @@ void Application::prepareScenes() {
             .translate(glm::vec3(-1.0f, 0.2f, 1.0f));
     classScene.addObject(std::move(signatureObject1));
 
-    PointLight classLight(glm::vec3(1.0f), 1.0f);
-    classLight.transformation().translate(glm::vec3(0.f, 2.f, 4.f));
+    PointLight classLight(glm::vec3(1.0f), 0.2f);
+    classLight.transformation.translate(glm::vec3(0.f, 2.f, 4.f));
     classScene.addLight(std::move(classLight));
+
+    SpotLight classSpotLight(glm::vec3(1.0f), 1.0f, 10.0f);
+    classSpotLight.transformation.combine(_camera);
+    classScene.addLight(std::move(classSpotLight));
 
     classScene.addSkybox(
         Skybox(
@@ -207,7 +211,7 @@ void Application::prepareScenes() {
     singleBallScene.setCameraLocation({glm::vec3(0.0f, 0.0f, 10.0f), -90.0f, 0.0f})
             .setBackgroundColor(glm::vec3(0.f, 0.f, 0.f));
     PointLight singleBallLight(glm::vec3(1.0f, 1.0f, 1.0f), 1.0f);
-    singleBallLight.transformation().translate(glm::vec3(0.0f, 0.0f, 5.0f));
+    singleBallLight.transformation.translate(glm::vec3(0.0f, 0.0f, 5.0f));
     singleBallScene.addLight(std::move(singleBallLight));
     _scenes.push_back(std::move(singleBallScene));
 
@@ -220,7 +224,7 @@ void Application::prepareScenes() {
     scaledBallScene.setCameraLocation({glm::vec3(0.0f, 0.0f, 10.0f), -90.0f, 0.0f})
             .setBackgroundColor(glm::vec3(0.f, 0.f, 0.f));
     PointLight scaledBallLight(glm::vec3(1.0f, 1.0f, 1.0f), 1.0f);
-    scaledBallLight.transformation().translate(glm::vec3(5.0f, 0.0f, 0.0f));
+    scaledBallLight.transformation.translate(glm::vec3(5.0f, 0.0f, 0.0f));
     scaledBallScene.addLight(std::move(scaledBallLight));
     _scenes.push_back(std::move(scaledBallScene));
 
@@ -242,7 +246,7 @@ void Application::prepareScenes() {
     ballsScene.setCameraLocation({glm::vec3(0.0f, 0.0f, 5.0f), -90.0f, 0.0f})
             .setBackgroundColor(glm::vec3(0.f, 0.f, 0.f));
     PointLight ballsLight(glm::vec3(1.0f, 1.0f, 1.0f), 1.0f);
-    ballsLight.transformation().translate(glm::vec3(0.0f, 0.0f, 0.0f));
+    ballsLight.transformation.translate(glm::vec3(0.0f, 0.0f, 0.0f));
     ballsScene.addLight(std::move(ballsLight));
     _scenes.push_back(std::move(ballsScene));
 
@@ -284,7 +288,7 @@ void Application::prepareScenes() {
     planetScene.setBackgroundColor(glm::vec3(0.f, 0.f, 0.f))
             .setCameraLocation({glm::vec3(0.0f, 8.0f, 8.0f), -90.0f, -45.0f});
     PointLight planetLight(glm::vec3(1.0f, 1.0f, 1.0f), 1.0f);
-    planetLight.transformation().translate(glm::vec3(0.0f, 0.0f, 0.0f));
+    planetLight.transformation.translate(glm::vec3(0.0f, 0.0f, 0.0f));
     planetScene.addLight(std::move(planetLight));
     _scenes.push_back(std::move(planetScene));
 
@@ -356,7 +360,7 @@ void Application::prepareScenes() {
             .scale(0.1f);
     forestScene.addObject(std::move(forestLightObject));
     PointLight forestLight(glm::vec3(1.0f, 1.0f, 1.0f), 0.5f);
-    forestLight.transformation().combine(forestLightObject.transformation());
+    forestLight.transformation.combine(forestLightObject.transformation());
     forestScene.addLight(std::move(forestLight));
 
     DrawableObject signatureObject(Model(text_mesh, TEXT_MESH_VERTEX_COUNT));
@@ -387,7 +391,7 @@ void Application::prepareScenes() {
     textureScene.addObject(std::move(texturedPlainObject));
 
     PointLight textureLight(glm::vec3(1.0f), 1.f);
-    textureLight.transformation().translate(glm::vec3(0.0f, 1.0f, 0.0f));
+    textureLight.transformation.translate(glm::vec3(0.0f, 1.0f, 0.0f));
     textureScene.addLight(std::move(textureLight));
 
     textureScene.addSkybox(
