@@ -9,7 +9,8 @@
 #include <random>
 #include <chrono>
 
-#include "glm/ext/matrix_projection.hpp"
+#include "glm/glm.hpp"
+#include "glm/ext/matrix_transform.hpp"
 #include "Models/sphere.h"
 #include "Models/text_mesh.h"
 #include "Models/tree.h"
@@ -175,7 +176,14 @@ void Application::prepareScenes() {
 
     DrawableObject signatureObject1(Model(text_mesh, TEXT_MESH_VERTEX_COUNT), "signature");
     signatureObject1.transformation()
-            .translate(glm::vec3(-1.0f, 0.2f, 1.0f));
+            .translate(glm::vec3(-1.0f, 0.2f, 1.0f))
+            .bezier(
+                glm::vec3(-1.0f, 0.2f, 1.0f),
+                glm::vec3(-0.5f, 0.5f, 1.5f),
+                glm::vec3(0.5f, 0.5f, 1.5f),
+                glm::vec3(1.0f, 0.2f, 1.0f),
+                0.2f
+            );
     classScene.addObject(std::move(signatureObject1));
 
     PointLight classLight(glm::vec3(1.0f), 0.2f);
@@ -256,13 +264,14 @@ void Application::prepareScenes() {
     sunObject.transformation()
             .translate(glm::vec3(0.0f, 0.0f, 0.0f))
             .scale(1.0f);
-    planetScene.addObject(std::move(sunObject));
 
     Transformation earthTransformation;
     earthTransformation.combine(sunObject.transformation())
             .rotateDynamic(0.1f, glm::vec3(0.f, 1.f, 0.f))
             .translate(glm::vec3(3.0f, 0.0f, 0.0f))
             .scale(0.25f);
+
+    planetScene.addObject(std::move(sunObject));
 
     DrawableObject earthObject(Model(earth, 11520, VertexAttributes::Attributes::Color));
     earthObject.transformation()

@@ -4,9 +4,10 @@ layout (location = 0) in vec3 position;
 layout (location = 1) in vec3 normal;
 layout (location = 2) in vec3 color;
 layout (location = 3) in vec2 uvCoord;
+layout (location = 4) in mat4 modelMatrix; // location 4 - 7
 
-uniform bool hasColor;
-uniform mat4 modelMatrix;
+//uniform bool hasColor;
+//uniform mat4 modelMatrix;
 uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
 

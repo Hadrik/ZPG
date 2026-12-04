@@ -7,6 +7,7 @@
 #include "glm/glm.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #include <chrono>
+#include <cmath>
 
 Transformation& Transformation::translate(const glm::vec3 translation) {
     _operations.emplace_back([translation] { return glm::translate(glm::mat4(1.0f), translation); });
@@ -34,6 +35,41 @@ Transformation& Transformation::rotateDynamic(const float speed, const glm::vec3
         const auto elapsed = std::chrono::duration<float>(
             std::chrono::steady_clock::now() - start).count();
         return glm::rotate(glm::mat4(1.0f), elapsed * speed, axis);
+    });
+    return *this;
+}
+
+Transformation& Transformation::lambda(Operation operation) {
+    _operations.emplace_back(std::move(operation));
+    return *this;
+}
+
+Transformation& Transformation::bezier(
+    const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& p3, float speed
+) {
+    const auto start = std::chrono::steady_clock::now();
+    constexpr glm::mat4 A = {
+        glm::vec4(-1.0, 3.0,-3.0, 1.0),
+        glm::vec4(3.0,-6.0, 3.0, 0),
+        glm::vec4(-3.0, 3.0, 0, 0),
+        glm::vec4(1, 0, 0, 0)
+    };
+
+    const glm::mat4x3 B = {
+        glm::vec3(p0),
+        glm::vec3(p1),
+        glm::vec3(p2),
+        glm::vec3(p3)
+    };
+
+    _operations.emplace_back([A, B, speed, start] {
+        const auto elapsed = std::chrono::duration<float>(
+            std::chrono::steady_clock::now() - start).count();
+        const float t = std::fmod(elapsed * speed, 1.0f);
+
+        const auto p = glm::vec4(t * t * t, t * t, t, 1.0f);
+        const auto point = p * A * glm::transpose(B);
+        return glm::translate(glm::mat4(1.0f), glm::vec3(point));
     });
     return *this;
 }

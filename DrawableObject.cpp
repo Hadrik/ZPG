@@ -9,6 +9,8 @@ void DrawableObject::setTexture(Texture&& texture) {
 }
 
 void DrawableObject::draw(const ShaderProgram& shaderProgram, const unsigned char stencilValue) const {
+    if (_transformation.empty()) return;
+
     const auto shader = _shaderProgram ? _shaderProgram : &shaderProgram;
     shader->use();
     shader->setIfPresent("hasColor", _model.hasColor());
@@ -18,11 +20,30 @@ void DrawableObject::draw(const ShaderProgram& shaderProgram, const unsigned cha
         _texture.value().bind(textureUnit);
         shader->setIfPresent("textureUnit", static_cast<int>(textureUnit));
     }
-    shader->set("modelMatrix", _transformation.getMatrix());
+    shader->setIfPresent("modelMatrix", _transformation.front().getMatrix());
+
+    std::vector<glm::mat4> matrices;
+    matrices.reserve(_transformation.size());
+    for (const auto& transformation : _transformation) {
+        matrices.push_back(transformation.getMatrix());
+    }
+    _model.updateInstanceMatrices(matrices);
 
     glBindVertexArray(_model.VAO());
     glStencilFunc(GL_ALWAYS, stencilValue, 0xFF);
-    glDrawArrays(GL_TRIANGLES, 0, _model.vertexCount());
+    glDrawArraysInstanced(GL_TRIANGLES, 0, _model.vertexCount(), matrices.size());
+}
+
+Transformation& DrawableObject::transformation() {
+    if (_transformation.empty()) {
+        _transformation.emplace_back();
+    }
+    return _transformation.back();
+}
+
+Transformation& DrawableObject::addTransformation() {
+    _transformation.emplace_back();
+    return _transformation.back();
 }
 
 const ShaderProgram& DrawableObject::getShaderOr(const ShaderProgram& fallback) const {

@@ -14,6 +14,8 @@
 
 class Transformation {
 public:
+    using Operation = std::function<glm::mat4()>;
+
     Transformation() = default;
     ~Transformation() = default;
 
@@ -22,6 +24,8 @@ public:
     Transformation& scale(float scale);
     Transformation& rotate(float angle, glm::vec3 axis);
     Transformation& rotateDynamic(float speed, glm::vec3 axis);
+    Transformation& lambda(Operation operation);
+    Transformation& bezier(const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& p3, float speed);
     Transformation& combine(const Transformation& transformation);
     Transformation& combine(const Camera& camera);
 
@@ -30,7 +34,6 @@ public:
     [[nodiscard]] glm::vec3 getDirection() const;
 
 private:
-    using Operation = std::function<glm::mat4()>;
     std::vector<Operation> _operations;
 };
 
