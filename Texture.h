@@ -18,10 +18,12 @@ public:
     Texture& operator=(Texture&& other) noexcept;
 
     [[nodiscard]] int getId() const { return static_cast<int>(_id); }
+    [[nodiscard]] bool hasTransparency() const { return _hasTransparency; }
     void bind(GLuint unit) const;
 
 private:
-    GLuint _id;
+    GLuint _id = 0;
+    bool _hasTransparency = false;
 };
 
 

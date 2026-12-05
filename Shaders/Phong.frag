@@ -42,6 +42,7 @@ uniform int numDirectionalLights;
 
 uniform bool hasColor;
 uniform bool hasUv;
+uniform bool alphaCutout;
 uniform mat4 viewMatrix;
 uniform vec3 cameraPosition;
 uniform sampler2D textureUnit;
@@ -54,7 +55,16 @@ float attenuation(float d, float c, float l, float q) {
 }
 
 void main() {
-    vec3 color = hasUv ? texture(textureUnit, uv).rgb : vertColor;
+    vec4 texel = hasUv ? texture(textureUnit, uv) : vec4(vertColor, 1.0);
+    if (alphaCutout) {
+        if (texel.a < 0.5) {
+            discard;
+        }
+        texel.a = 1.0;
+    } else if (texel.a <= 0.001) {
+        discard;
+    }
+    vec3 color = texel.rgb;
     vec3 norm = normalize(worldNorm);
     vec3 viewDir = normalize(cameraPosition - worldPos);
 
@@ -108,5 +118,5 @@ void main() {
         result += spec * light.specular * att * intensity;
     }
 
-    FragColor = vec4(result, 1.0);
+    FragColor = vec4(result, texel.a);
 }

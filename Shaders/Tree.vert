@@ -3,9 +3,9 @@
 layout (location = 0) in vec3 position;
 layout (location = 1) in vec3 normCol;
 layout (location = 2) in vec3 cNormal;
+layout (location = 4) in mat4 modelMatrix;
 
 uniform bool hasColor;
-uniform mat4 modelMatrix;
 uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
 

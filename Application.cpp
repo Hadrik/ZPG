@@ -27,6 +27,8 @@
 #include "Models/fiona.h"
 #include "Models/shrek.h"
 #include "Models/board.h"
+#include "Models/tree_tex.h"
+#include "Models/bush_tex.h"
 
 Application::Application() : _editor(_camera, _windowSize.y) {
     glfwInit();
@@ -70,6 +72,8 @@ Application::Application() : _editor(_camera, _windowSize.y) {
     _editor.setWindowSize(width, height);
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_STENCIL_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 
@@ -387,6 +391,121 @@ void Application::prepareScenes() {
             .setBackgroundColor(glm::vec3(0.f, 0.f, 0.05f));
 
     _scenes.push_back(std::move(forestScene));
+
+
+    Scene instancingSplineScene(*_shaderPhong);
+    constexpr float groundColorR = 0.18f;
+    constexpr float groundColorG = 0.42f;
+    constexpr float groundColorB = 0.12f;
+    constexpr float ground[] = {
+        -20.0f, 0.0f, -20.0f, 0.0f, 1.0f, 0.0f, groundColorR, groundColorG, groundColorB,
+        -20.0f, 0.0f,  20.0f, 0.0f, 1.0f, 0.0f, groundColorR, groundColorG, groundColorB,
+         20.0f, 0.0f,  20.0f, 0.0f, 1.0f, 0.0f, groundColorR, groundColorG, groundColorB,
+         20.0f, 0.0f,  20.0f, 0.0f, 1.0f, 0.0f, groundColorR, groundColorG, groundColorB,
+         20.0f, 0.0f, -20.0f, 0.0f, 1.0f, 0.0f, groundColorR, groundColorG, groundColorB,
+        -20.0f, 0.0f, -20.0f, 0.0f, 1.0f, 0.0f, groundColorR, groundColorG, groundColorB
+    };
+    DrawableObject groundObject(
+        Model(ground, 6, VertexAttributes::Attributes::Color), "ground"
+    );
+    groundObject.transformation().scale(1.0f);
+    instancingSplineScene.addObject(std::move(groundObject));
+
+    constexpr float splineHandle = 7.18f;
+    auto travelPath = instancingSplineScene.addSpline(BezierSpline({
+        glm::vec3(0.0f, 0.5f, -13.0f),
+        glm::vec3(splineHandle, 0.5f, -13.0f),
+        glm::vec3(13.0f, 0.5f, -splineHandle),
+        glm::vec3(13.0f, 0.5f, 0.0f),
+        glm::vec3(13.0f, 0.5f, splineHandle),
+        glm::vec3(splineHandle, 0.5f, 13.0f),
+        glm::vec3(0.0f, 0.5f, 13.0f),
+        glm::vec3(-splineHandle, 0.5f, 13.0f),
+        glm::vec3(-13.0f, 0.5f, splineHandle),
+        glm::vec3(-13.0f, 0.5f, 0.0f),
+        glm::vec3(-13.0f, 0.5f, -splineHandle),
+        glm::vec3(-splineHandle, 0.5f, -13.0f),
+        glm::vec3(0.0f, 0.5f, -13.0f)
+    }));
+    DrawableObject splineShip(Model(ship, ship_vertex_count, VertexAttributes::Attributes::Color),
+                              "spline ship");
+    splineShip.transformation()
+            .followPath(travelPath, 0.04f, true)
+            .rotate(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f))
+            .scale(2.0f);
+    instancingSplineScene.addObject(std::move(splineShip));
+
+    std::vector<glm::vec3> lightPathPoints;
+    lightPathPoints.reserve(travelPath->getControlPoints().size());
+    for (const auto& point : travelPath->getControlPoints()) {
+        lightPathPoints.emplace_back(point.x * 0.8f, point.y + 3.0f, point.z * 0.8f);
+    }
+    auto lightPath = instancingSplineScene.addSpline(BezierSpline(std::move(lightPathPoints)));
+    DrawableObject splineLightObject(
+        Model(sun, 11520, VertexAttributes::Attributes::Color), "spline light", _shaderAmbient.get()
+    );
+    splineLightObject.transformation()
+            .followPath(lightPath, -0.04f)
+            .scale(0.25f);
+    PointLight splineLight(glm::vec3(1.0f, 0.8f, 0.3f), 1.0f);
+    splineLight.transformation.combine(splineLightObject.transformation());
+    instancingSplineScene.addObject(std::move(splineLightObject));
+    instancingSplineScene.addLight(std::move(splineLight));
+
+    constexpr int treeCount = 1000;
+    constexpr int bushCount = 1000;
+    std::mt19937 instanceGenerator(67);
+    std::uniform_real_distribution<float> forestPosition(-19.0f, 19.0f);
+    std::uniform_real_distribution<float> treeScale(0.002f, 0.004f);
+    std::uniform_real_distribution<float> bushScale(0.03f, 0.08f);
+    std::uniform_real_distribution<float> treeRotation(0.0f, glm::two_pi<float>());
+
+    DrawableObject treeInstances(Model(tree_tex_vertices, tree_tex_vertices_vertex_count, VertexAttributes::Attributes::Uv), "trees");
+    treeInstances.setTexture(Texture("../Textures/tree_tex.png"));
+    treeInstances.setAlphaCutout(true);
+    for (int i = 0; i < treeCount; ++i) {
+        auto& transform = treeInstances.addTransformation();
+        transform.translate(glm::vec3(forestPosition(instanceGenerator), 0.0f,
+                                      forestPosition(instanceGenerator)))
+                .rotate(-M_PI/ 2 , glm::vec3(1.0f, 0.0f, 0.0f))
+                .rotate(treeRotation(instanceGenerator), glm::vec3(0.0f, 0.0f, 1.0f))
+                .scale(treeScale(instanceGenerator));
+    }
+    instancingSplineScene.addObject(std::move(treeInstances));
+
+    DrawableObject bushInstances(Model(bush_tex_vertices, bush_tex_vertices_vertex_count, VertexAttributes::Attributes::Uv), "bushes");
+    bushInstances.setTexture(Texture("../Textures/bush_tex.png"));
+    bushInstances.setAlphaCutout(true);
+    for (int i = 0; i < bushCount; ++i) {
+        auto& transform = bushInstances.addTransformation();
+        transform.translate(glm::vec3(forestPosition(instanceGenerator), 0.0f,
+                                      forestPosition(instanceGenerator)))
+                .rotate(M_PI, glm::vec3(1.0f, 0.0f, 0.0f))
+                .rotate(treeRotation(instanceGenerator), glm::vec3(0.0f, 1.0f, 0.0f))
+                .scale(bushScale(instanceGenerator));
+    }
+    instancingSplineScene.addObject(std::move(bushInstances));
+
+    DirectionalLight instancingSceneLight(glm::vec3(0.3f), glm::vec3(0.1f));
+    instancingSceneLight.transformation.rotate(glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    instancingSplineScene.addLight(std::move(instancingSceneLight));
+    
+    instancingSplineScene.addSkybox(
+        Skybox(
+            *_shaderSkybox, {
+                "../Textures/Skybox/posx.jpg",
+                "../Textures/Skybox/negx.jpg",
+                "../Textures/Skybox/posy.jpg",
+                "../Textures/Skybox/negy.jpg",
+                "../Textures/Skybox/posz.jpg",
+                "../Textures/Skybox/negz.jpg"
+            }
+        )
+    );
+    instancingSplineScene.setCameraLocation(
+        {glm::vec3(0.0f, 20.0f, 30.0f), -90.0f, -32.0f}
+    ).setBackgroundColor(glm::vec3(0.0f, 0.0f, 0.0f));
+    _scenes.push_back(std::move(instancingSplineScene));
 
 
     Scene textureScene(*_shaderPhong);

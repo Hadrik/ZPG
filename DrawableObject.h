@@ -26,6 +26,7 @@ public:
     DrawableObject& operator=(DrawableObject&&) noexcept = delete;
 
     void setTexture(Texture&& texture);
+    void setAlphaCutout(bool enabled) { _alphaCutout = enabled; }
     void draw(const ShaderProgram& shaderProgram, unsigned char stencilValue = 0) const;
     [[nodiscard]] Transformation& transformation();
     [[nodiscard]] Transformation& addTransformation();
@@ -38,6 +39,7 @@ private:
     std::string _name;
     std::vector<Transformation> _transformation;
     ShaderProgram* _shaderProgram{nullptr};
+    bool _alphaCutout{false};
 };
 
 

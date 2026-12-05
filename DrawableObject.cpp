@@ -15,10 +15,18 @@ void DrawableObject::draw(const ShaderProgram& shaderProgram, const unsigned cha
     shader->use();
     shader->setIfPresent("hasColor", _model.hasColor());
     shader->setIfPresent("hasUv", _model.hasUv());
+    shader->setIfPresent("alphaCutout", _alphaCutout);
+    const bool usesTransparency =
+        _texture.has_value() && _texture->hasTransparency() && !_alphaCutout;
     if (_texture.has_value()) {
         constexpr GLuint textureUnit = 0;
         _texture.value().bind(textureUnit);
         shader->setIfPresent("textureUnit", static_cast<int>(textureUnit));
+    }
+    GLboolean wasDepthWriteEnabled = GL_TRUE;
+    if (usesTransparency) {
+        glGetBooleanv(GL_DEPTH_WRITEMASK, &wasDepthWriteEnabled);
+        glDepthMask(GL_FALSE);
     }
     shader->setIfPresent("modelMatrix", _transformation.front().getMatrix());
 
@@ -32,6 +40,9 @@ void DrawableObject::draw(const ShaderProgram& shaderProgram, const unsigned cha
     glBindVertexArray(_model.VAO());
     glStencilFunc(GL_ALWAYS, stencilValue, 0xFF);
     glDrawArraysInstanced(GL_TRIANGLES, 0, _model.vertexCount(), matrices.size());
+    if (usesTransparency) {
+        glDepthMask(wasDepthWriteEnabled);
+    }
 }
 
 Transformation& DrawableObject::transformation() {

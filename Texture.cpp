@@ -4,17 +4,31 @@
 
 #include "Texture.h"
 
-#include <iostream>
+#include <cstddef>
+#include <stdexcept>
+#include <string>
 
 #include "stb_image.h"
 
 Texture::Texture(const char *path) {
-    int text_width, text_height, channels;
+    int text_width = 0;
+    int text_height = 0;
+    int channels = 0;
     stbi_set_flip_vertically_on_load(true);
     unsigned char* data = stbi_load(path, &text_width, &text_height, &channels, 4);
     if (!data) {
-        throw std::runtime_error("Failed to load texture" + std::string(path));
+        throw std::runtime_error("Failed to load texture " + std::string(path));
     }
+
+    const auto pixelCount = static_cast<std::size_t>(text_width)
+                          * static_cast<std::size_t>(text_height);
+    for (std::size_t pixel = 0; pixel < pixelCount; ++pixel) {
+        if (data[pixel * 4 + 3] < 255) {
+            _hasTransparency = true;
+            break;
+        }
+    }
+
     glActiveTexture(GL_TEXTURE0);
     GLuint tex;
     glGenTextures(1, &tex);
@@ -37,8 +51,9 @@ Texture::~Texture() {
 }
 
 Texture::Texture(Texture &&other) noexcept
-    : _id(other._id) {
+    : _id(other._id), _hasTransparency(other._hasTransparency) {
     other._id = 0;
+    other._hasTransparency = false;
 }
 
 Texture& Texture::operator=(Texture &&other) noexcept {
@@ -49,7 +64,9 @@ Texture& Texture::operator=(Texture &&other) noexcept {
     glDeleteTextures(1, &_id);
 
     _id = other._id;
+    _hasTransparency = other._hasTransparency;
     other._id = 0;
+    other._hasTransparency = false;
     return *this;
 }
 
