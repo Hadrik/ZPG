@@ -28,6 +28,8 @@ target_include_directories(glad PUBLIC
 
 # Header files also need to be included for IDE
 add_executable(${PROJECT_NAME} main.cpp
+        BezierSpline.cpp
+        BezierSpline.h
         Application.cpp
         Application.h
         Scene.cpp

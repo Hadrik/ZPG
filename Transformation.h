@@ -5,8 +5,10 @@
 #ifndef ZPG_TRANSFORMATION_H
 #define ZPG_TRANSFORMATION_H
 #include <functional>
+#include <memory>
 #include <vector>
 
+#include "BezierSpline.h"
 #include "Camera.h"
 #include "glm/mat4x4.hpp"
 #include "glm/vec3.hpp"
@@ -25,7 +27,7 @@ public:
     Transformation& rotate(float angle, glm::vec3 axis);
     Transformation& rotateDynamic(float speed, glm::vec3 axis);
     Transformation& lambda(Operation operation);
-    Transformation& bezier(const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& p3, float speed);
+    Transformation& followPath(std::shared_ptr<BezierSpline> spline, float speed, bool faceDirection = false);
     Transformation& combine(const Transformation& transformation);
     Transformation& combine(const Camera& camera);
 

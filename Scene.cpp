@@ -18,6 +18,7 @@ Scene::~Scene() = default;
 
 Scene::Scene(Scene&& other) noexcept
     : _objects(std::move(other._objects)),
+      _splines(std::move(other._splines)),
       _skybox(std::move(other._skybox)),
       _spotLights(std::move(other._spotLights)),
       _directionalLights(std::move(other._directionalLights)),
@@ -31,6 +32,7 @@ Scene& Scene::operator=(Scene&& other) noexcept {
     if (this == &other) return *this;
 
     _objects = std::move(other._objects);
+    _splines = std::move(other._splines);
     _skybox = std::move(other._skybox);
     _spotLights = std::move(other._spotLights);
     _directionalLights = std::move(other._directionalLights);
@@ -43,6 +45,12 @@ Scene& Scene::operator=(Scene&& other) noexcept {
 
 void Scene::addObject(DrawableObject&& object) {
     _objects.push_back(std::move(std::make_tuple(_id.next(), std::move(object))));
+}
+
+std::shared_ptr<BezierSpline> Scene::addSpline(BezierSpline&& spline) {
+    auto path = std::make_shared<BezierSpline>(std::move(spline));
+    _splines.push_back(path);
+    return path;
 }
 
 void Scene::addLight(Lights::PointLight&& light) {

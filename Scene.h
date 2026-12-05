@@ -6,9 +6,11 @@
 #define ZPG_SCENE_H
 
 #include <optional>
+#include <memory>
 #include <glad/gl.h>
 #include <vector>
 
+#include "BezierSpline.h"
 #include "DirectionalLight.h"
 #include "DrawableObject.h"
 #include "IdGenerator.h"
@@ -27,6 +29,7 @@ public:
     Scene& operator=(Scene&&) noexcept;
 
     void addObject(DrawableObject&& object);
+    std::shared_ptr<BezierSpline> addSpline(BezierSpline&& spline);
     void addLight(Lights::PointLight&& light);
     void addLight(Lights::SpotLight&& light);
     void addLight(Lights::DirectionalLight&& light);
@@ -40,9 +43,11 @@ public:
     [[nodiscard]] glm::vec3 getBackgroundColor() const { return _bgColor; }
 
     [[nodiscard]] const DrawableObject& getObject(int id);
+    [[nodiscard]] const std::vector<std::shared_ptr<BezierSpline>>& getSplines() const { return _splines; }
 
 private:
     std::vector<std::tuple<GLint, DrawableObject>> _objects;
+    std::vector<std::shared_ptr<BezierSpline>> _splines;
     std::optional<Skybox> _skybox;
     std::vector<Lights::SpotLight> _spotLights;
     std::vector<Lights::DirectionalLight> _directionalLights;

@@ -116,6 +116,10 @@ Application::Application() : _editor(_camera, _windowSize.y) {
 }
 
 Application::~Application() {
+    if (_window) {
+        glfwMakeContextCurrent(_window);
+        _editor.releaseGraphics();
+    }
     glfwDestroyWindow(_window);
     glfwTerminate();
 }
@@ -175,15 +179,16 @@ void Application::prepareScenes() {
     classScene.addObject(std::move(boardObject));
 
     DrawableObject signatureObject1(Model(text_mesh, TEXT_MESH_VERTEX_COUNT), "signature");
-    signatureObject1.transformation()
-            .translate(glm::vec3(-1.0f, 0.2f, 1.0f))
-            .bezier(
-                glm::vec3(-1.0f, 0.2f, 1.0f),
-                glm::vec3(-0.5f, 0.5f, 1.5f),
-                glm::vec3(0.5f, 0.5f, 1.5f),
-                glm::vec3(1.0f, 0.2f, 1.0f),
-                0.2f
-            );
+    auto signaturePath = classScene.addSpline(BezierSpline({
+        glm::vec3(-1.0f, 0.2f, 1.0f),
+        glm::vec3(-0.5f, 0.5f, 1.5f),
+        glm::vec3(0.5f, 0.5f, 1.5f),
+        glm::vec3(1.0f, 0.2f, 1.0f),
+        glm::vec3(1.5f, -0.2f, 0.5f),
+        glm::vec3(1.0f, -0.5f, 0.0f),
+        glm::vec3(0.0f, -0.5f, -0.5f)
+    }));
+    signatureObject1.transformation().followPath(signaturePath, 0.2f, true);
     classScene.addObject(std::move(signatureObject1));
 
     PointLight classLight(glm::vec3(1.0f), 0.2f);
@@ -442,6 +447,7 @@ void Application::run() {
         _shaderClock->set("elapsedTime", static_cast<float>(glfwGetTime())); // For clock shader
         _currentScene->draw();
         _editor.process();
+        _editor.draw(*_shaderBasic);
 
         glfwSwapBuffers(_window);
         glfwPollEvents();
@@ -470,7 +476,7 @@ void Application::cursor_position_callback(const double x, const double y) {
 
 void Application::mouse_button_callback(const int button, const int action, const int mods) {
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-        _editor.click(_lastMouseX, _lastMouseY, mods == GLFW_MOD_SHIFT);
+        _editor.click(static_cast<int>(_lastMouseX), static_cast<int>(_lastMouseY), mods);
     } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
         _rightMouseHeld = action == GLFW_PRESS;
         if (_rightMouseHeld) {

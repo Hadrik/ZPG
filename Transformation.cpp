@@ -8,6 +8,7 @@
 #include "glm/ext/matrix_transform.hpp"
 #include <chrono>
 #include <cmath>
+#include <stdexcept>
 
 Transformation& Transformation::translate(const glm::vec3 translation) {
     _operations.emplace_back([translation] { return glm::translate(glm::mat4(1.0f), translation); });
@@ -44,32 +45,46 @@ Transformation& Transformation::lambda(Operation operation) {
     return *this;
 }
 
-Transformation& Transformation::bezier(
-    const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& p2, const glm::vec3& p3, float speed
+Transformation& Transformation::followPath(
+    std::shared_ptr<BezierSpline> spline, const float speed, const bool faceDirection
 ) {
+    if (!spline) {
+        throw std::invalid_argument("A path-following transformation requires a spline");
+    }
+
     const auto start = std::chrono::steady_clock::now();
-    constexpr glm::mat4 A = {
-        glm::vec4(-1.0, 3.0,-3.0, 1.0),
-        glm::vec4(3.0,-6.0, 3.0, 0),
-        glm::vec4(-3.0, 3.0, 0, 0),
-        glm::vec4(1, 0, 0, 0)
-    };
-
-    const glm::mat4x3 B = {
-        glm::vec3(p0),
-        glm::vec3(p1),
-        glm::vec3(p2),
-        glm::vec3(p3)
-    };
-
-    _operations.emplace_back([A, B, speed, start] {
+    _operations.emplace_back([spline = std::move(spline), speed, faceDirection, start] {
         const auto elapsed = std::chrono::duration<float>(
             std::chrono::steady_clock::now() - start).count();
-        const float t = std::fmod(elapsed * speed, 1.0f);
+        float parameter = std::fmod(elapsed * speed, 1.0f);
+        if (parameter < 0.0f) {
+            parameter += 1.0f;
+        }
 
-        const auto p = glm::vec4(t * t * t, t * t, t, 1.0f);
-        const auto point = p * A * glm::transpose(B);
-        return glm::translate(glm::mat4(1.0f), glm::vec3(point));
+        glm::mat4 result = glm::translate(glm::mat4(1.0f), spline->position(parameter));
+        if (faceDirection) {
+            const glm::vec3 direction = spline->derivative(parameter);
+            // Non-zero direction
+            if (glm::dot(direction, direction) > 1e-8f) {
+                const glm::vec3 forward = glm::normalize(direction);
+                constexpr glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
+                // Use different up if forward is facing worldUp
+                const glm::vec3 referenceUp =
+                    std::abs(glm::dot(forward, worldUp)) > 0.999f
+                        ? glm::vec3(0.0f, 0.0f, 1.0f)
+                        : worldUp;
+                const glm::vec3 right = glm::normalize(glm::cross(forward, referenceUp));
+                const glm::vec3 up = glm::cross(right, forward);
+
+                // Orientation matrix
+                glm::mat4 orientation(1.0f);
+                orientation[0] = glm::vec4(right, 0.0f);
+                orientation[1] = glm::vec4(up, 0.0f);
+                orientation[2] = glm::vec4(-forward, 0.0f);
+                result *= orientation;
+            }
+        }
+        return result;
     });
     return *this;
 }
